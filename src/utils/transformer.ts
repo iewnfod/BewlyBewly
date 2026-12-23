@@ -1,6 +1,6 @@
 import type { MaybeElement } from '@vueuse/core'
 import { unrefElement, useElementVisibility } from '@vueuse/core'
-import type { CSSProperties } from 'vue'
+import type { CSSProperties, Ref } from 'vue'
 
 interface TransformerCenter {
   x?: boolean
@@ -12,15 +12,45 @@ export interface Transformer {
   y: number | string
   centerTarget?: TransformerCenter
   notrigger?: boolean
+  // The target is kept inside the right edge of the element this returns
+  boundary?: () => MaybeElement | undefined | null
+}
+
+/**
+ * Convert a horizontal offset to px relative to the trigger
+ * @param offset the offset set on the transformer
+ * @param base the width of the trigger, which percentages are relative to
+ * @returns the offset in px, or undefined when it is not a plain px or percentage value
+ */
+export function offsetToPx(offset: number | string, base: number): number | undefined {
+  if (typeof offset === 'number')
+    return offset
+  if (!/^-?[\d.]+(?:px|%)$/.test(offset))
+    return undefined
+
+  const value = Number.parseFloat(offset)
+  return offset.endsWith('%') ? base * value / 100 : value
+}
+
+/**
+ * Limit a horizontal offset so that the target ends at most at the right edge of the boundary
+ * @param offset left offset of the target in px, relative to the trigger
+ * @param targetWidth width of the target
+ * @param triggerLeft left edge of the trigger
+ * @param boundaryRight right edge of the boundary
+ * @returns the offset to use
+ */
+export function fitWithinRightEdge(offset: number, targetWidth: number, triggerLeft: number, boundaryRight: number): number {
+  return Math.min(offset, boundaryRight - triggerLeft - targetWidth)
 }
 
 /**
  * Covert transform to top and left style, if no chromium, use transform
  * @param trigger
  * @param transformer
+ * @param target the ref bound to the positioned element, one is created when omitted
  */
-export function createTransformer(trigger: Ref<MaybeElement>, transformer: Transformer) {
-  const target = ref<MaybeElement>()
+export function createTransformer(trigger: Ref<MaybeElement>, transformer: Transformer, target: Ref<MaybeElement> = ref<MaybeElement>()) {
   const style = ref<CSSProperties>({})
 
   watch(trigger, () => {
@@ -58,6 +88,18 @@ export function createTransformer(trigger: Ref<MaybeElement>, transformer: Trans
       if (transformer.centerTarget.y) {
         y = `calc(${transformer.y} - ${targetRect.height / 2}px)`
       }
+    }
+
+    // Stay inside the boundary, when the position can be resolved in px
+    const boundaryEl = transformer.boundary && unrefElement(transformer.boundary())
+    const targetEl = target.value && unrefElement(target.value)
+    const triggerEl = unrefElement(trigger)
+    const offset = triggerEl ? offsetToPx(transformer.x, triggerEl.getBoundingClientRect().width) : undefined
+    if (boundaryEl && targetEl && triggerEl && offset !== undefined) {
+      const targetWidth = targetEl.getBoundingClientRect().width
+      const centered = transformer.centerTarget?.x ? offset - targetWidth / 2 : offset
+      const left = fitWithinRightEdge(centered, targetWidth, triggerEl.getBoundingClientRect().left, boundaryEl.getBoundingClientRect().right)
+      x = `${left}px`
     }
 
     style.value = {

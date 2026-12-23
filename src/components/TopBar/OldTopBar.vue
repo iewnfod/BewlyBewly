@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import type { MaybeElement } from '@vueuse/core'
 import { onKeyStroke, useMouseInElement } from '@vueuse/core'
 import type { Ref, UnwrapNestedRefs } from 'vue'
 
 import { useBewlyApp } from '~/composables/useAppProvider'
+import { preloadBubbles } from '~/composables/useBubbleSites'
 import { useDelayedHover } from '~/composables/useDelayedHover'
 import { usePlayerWebFullscreen } from '~/composables/usePlayerWebFullscreen'
 import { OVERLAY_SCROLL_BAR_SCROLL, TOP_BAR_VISIBILITY_CHANGE } from '~/constants/globalEvents'
@@ -11,7 +13,9 @@ import { settings } from '~/logic'
 import api from '~/utils/api'
 import { getUserID, isBubblePage, isHomePage } from '~/utils/main'
 import emitter from '~/utils/mitt'
+import { createTransformer } from '~/utils/transformer'
 
+import BubblesPop from './components/BubblesPop.vue'
 import ChannelsPop from './components/ChannelsPop.vue'
 import FavoritesPop from './components/FavoritesPop.vue'
 import HistoryPop from './components/HistoryPop.vue'
@@ -122,6 +126,7 @@ const popupVisible = reactive({
   favorites: false,
   history: false,
   watchLater: false,
+  bubbles: false,
   upload: false,
   more: false,
 })
@@ -224,6 +229,17 @@ const watchLater = useDelayedHover({
   },
 })
 
+// Bubbles (小站)
+const bubbles = useDelayedHover({
+  beforeEnter: () => closeAllTopBarPopup('bubbles'),
+  enter: () => {
+    popupVisible.bubbles = true
+  },
+  leave: () => {
+    popupVisible.bubbles = false
+  },
+})
+
 // Upload
 const upload = useDelayedHover({
   beforeEnter: () => closeAllTopBarPopup('upload'),
@@ -243,6 +259,28 @@ const more = useDelayedHover({
   },
   leave: () => popupVisible.more = false,
 })
+
+// Popups on the right side are centered on their icon, and moved to the left when they
+// would cross the right edge of the right side. The same rule applies to all of them.
+const rightSide = ref<HTMLElement>()
+
+function setupPopTransformer(item: Ref<HTMLElement | undefined>, target?: Ref<MaybeElement>) {
+  return createTransformer(item, {
+    x: '50%',
+    y: '60px',
+    centerTarget: { x: true },
+    boundary: () => rightSide.value,
+  }, target)
+}
+
+const notificationsTransformer = setupPopTransformer(notifications)
+// The moments and favorites refs are also used to call methods on their components
+setupPopTransformer(moments, momentsPopRef)
+setupPopTransformer(favorites, favoritesPopRef)
+const historyTransformer = setupPopTransformer(history)
+const watchLaterTransformer = setupPopTransformer(watchLater)
+const bubblesTransformer = setupPopTransformer(bubbles)
+const moreTransformer = setupPopTransformer(more)
 
 // #endregion
 
@@ -297,6 +335,8 @@ watch(activatedPage, () => {
 
 onMounted(() => {
   initData()
+  // Fetch the joined bubbles on bubble pages without waiting for the popup to be opened
+  preloadBubbles()
   nextTick(() => {
     toggleTopBarVisible(true)
 
@@ -548,6 +588,7 @@ defineExpose({
 
         <!-- right content -->
         <div
+          ref="rightSide"
           class="right-side"
           flex="inline xl:1 justify-end items-center"
         >
@@ -675,6 +716,7 @@ defineExpose({
                   <Transition name="slide-in">
                     <NotificationsPop
                       v-if="popupVisible.notifications"
+                      ref="notificationsTransformer"
                       class="bew-popover"
                     />
                   </Transition>
@@ -731,7 +773,6 @@ defineExpose({
                         v-if="popupVisible.favorites"
                         ref="favoritesPopRef"
                         class="bew-popover"
-                        ml--20px
                       />
                     </KeepAlive>
                   </Transition>
@@ -754,8 +795,8 @@ defineExpose({
                   <Transition name="slide-in">
                     <HistoryPop
                       v-if="popupVisible.history"
+                      ref="historyTransformer"
                       class="bew-popover"
-                      ml--20px
                     />
                   </Transition>
                 </div>
@@ -777,8 +818,27 @@ defineExpose({
                   <Transition name="slide-in">
                     <WatchLaterPop
                       v-if="popupVisible.watchLater"
+                      ref="watchLaterTransformer"
                       class="bew-popover"
-                      ml--60px
+                    />
+                  </Transition>
+                </div>
+
+                <!-- Bubbles (小站) -->
+                <div
+                  ref="bubbles"
+                  class="right-side-item"
+                  :class="{ active: popupVisible.bubbles }"
+                >
+                  <a :title="$t('topbar.bubbles')">
+                    <div i-mingcute:planet-line />
+                  </a>
+
+                  <Transition name="slide-in">
+                    <BubblesPop
+                      v-if="popupVisible.bubbles"
+                      ref="bubblesTransformer"
+                      class="bew-popover"
                     />
                   </Transition>
                 </div>
@@ -806,7 +866,7 @@ defineExpose({
                 </a>
 
                 <Transition name="slide-in">
-                  <MorePop v-show="popupVisible.more" class="bew-popover" />
+                  <MorePop v-show="popupVisible.more" ref="moreTransformer" class="bew-popover" />
                 </Transition>
               </div>
 
@@ -904,6 +964,12 @@ defineExpose({
   --uno: "after:opacity-100 after:w-full after:h-100px";
   --uno: "after:absolute after:top--30px after:left-1/2 after:-z-1";
   --uno: "after:transform after:-translate-x-1/2";
+}
+
+// Popups on the right side are placed by a transformer as they open, so their position must not
+// be animated by the slide-in transition, otherwise they look like they fly in from the right
+.right-side-item .bew-popover {
+  transition-property: opacity, margin-top;
 }
 
 .logo.activated {

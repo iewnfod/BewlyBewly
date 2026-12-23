@@ -2,6 +2,7 @@ import { useStorageLocal } from '~/composables/useStorageLocal'
 import type { wallpaperItem } from '~/constants/imgs'
 import type { HomeSubPage } from '~/contentScripts/views/Home/types'
 import type { AppPage } from '~/enums/appEnums'
+import type { BubbleSite } from '~/models/bubble/bubble'
 
 export const storageDemo = useStorageLocal('webext-demo', 'Storage Demo')
 export const accessKey = useStorageLocal('accessKey', '')
@@ -231,4 +232,16 @@ export const sidePanel = useStorageLocal('sidePanel', ref<{
   home: boolean
 }>({
   home: true,
+}), { mergeDefaults: true })
+
+export interface BubbleSitesStorage {
+  // Bubbles (小站) the user has joined, replaced by every API response
+  sites: BubbleSite[]
+  // The id of a bubble the user has joined. The bubble API only works with such an id
+  seedId: string | null
+}
+
+export const bubbleSites = useStorageLocal('bubbleSites', ref<BubbleSitesStorage>({
+  sites: [],
+  seedId: null,
 }), { mergeDefaults: true })

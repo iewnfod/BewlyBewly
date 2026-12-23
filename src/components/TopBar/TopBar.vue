@@ -3,6 +3,7 @@ import { onClickOutside, onKeyStroke, useMouseInElement } from '@vueuse/core'
 import type { Ref, UnwrapNestedRefs } from 'vue'
 
 import { useBewlyApp } from '~/composables/useAppProvider'
+import { preloadBubbles } from '~/composables/useBubbleSites'
 import { useDark } from '~/composables/useDark'
 import { useDelayedHover } from '~/composables/useDelayedHover'
 import { usePlayerWebFullscreen } from '~/composables/usePlayerWebFullscreen'
@@ -15,6 +16,7 @@ import emitter from '~/utils/mitt'
 import { createTransformer } from '~/utils/transformer'
 
 import BewlyOrBiliPageSwitcher from './components/BewlyOrBiliPageSwitcher.vue'
+import BubblesPop from './components/BubblesPop.vue'
 import ChannelsPop from './components/ChannelsPop.vue'
 import FavoritesPop from './components/FavoritesPop.vue'
 import HistoryPop from './components/HistoryPop.vue'
@@ -177,6 +179,7 @@ const popupVisible = reactive({
   favorites: false,
   history: false,
   watchLater: false,
+  bubbles: false,
   upload: false,
   more: false,
 })
@@ -202,6 +205,8 @@ const favorites = setupTopBarItemHoverEvent('favorites')
 const history = setupTopBarItemHoverEvent('history')
 // Watch Later
 const watchLater = setupTopBarItemHoverEvent('watchLater')
+// Bubbles (小站)
+const bubbles = setupTopBarItemHoverEvent('bubbles')
 // Upload
 const upload = setupTopBarItemHoverEvent('upload')
 // More
@@ -215,6 +220,7 @@ const topBarItemElements: Record<keyof typeof popupVisible, Ref<HTMLElement | un
   favorites,
   history,
   watchLater,
+  bubbles,
   upload,
   more,
 }
@@ -225,6 +231,7 @@ const momentsTransformer = setupTopBarItemTransformer('moments')
 const favoritesTransformer = setupTopBarItemTransformer('favorites')
 const historyTransformer = setupTopBarItemTransformer('history')
 const watchLaterTransformer = setupTopBarItemTransformer('watchLater')
+const bubblesTransformer = setupTopBarItemTransformer('bubbles')
 const uploadTransformer = setupTopBarItemTransformer('upload')
 const moreTransformer = setupTopBarItemTransformer('more')
 
@@ -326,6 +333,8 @@ watch(activatedPage, () => {
 
 onMounted(() => {
   initData()
+  // Fetch the joined bubbles on bubble pages without waiting for the popup to be opened
+  preloadBubbles()
   nextTick(() => {
     toggleTopBarVisible(true)
     emitter.off(OVERLAY_SCROLL_BAR_SCROLL)
@@ -751,6 +760,30 @@ defineExpose({
                     <WatchLaterPop
                       v-if="popupVisible.watchLater"
                       ref="watchLaterTransformer"
+                      class="bew-popover"
+                      @click.stop="() => {}"
+                    />
+                  </Transition>
+                </div>
+
+                <!-- Bubbles (小站) -->
+                <div
+                  ref="bubbles"
+                  class="right-side-item"
+                  :class="{ active: popupVisible.bubbles }"
+                  @click="event => handleClickTopBarItem(event, 'bubbles')"
+                >
+                  <a
+                    :class="{ 'white-icon': forceWhiteIcon }"
+                    :title="$t('topbar.bubbles')"
+                  >
+                    <div i-mingcute:planet-line />
+                  </a>
+
+                  <Transition name="slide-in">
+                    <BubblesPop
+                      v-if="popupVisible.bubbles"
+                      ref="bubblesTransformer"
                       class="bew-popover"
                       @click.stop="() => {}"
                     />

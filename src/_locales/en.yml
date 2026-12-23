@@ -320,6 +320,10 @@ topbar:
   watch_later: Watch Later
   creative_center: Creative Center
   upload: Upload
+  bubbles: Communities
+  bubbles_pop:
+    empty: No communities joined yet
+    empty_no_seed: Open a community page you have joined and your communities will show up here
   logo_dropdown:
     anime: Anime
     movies: Movies

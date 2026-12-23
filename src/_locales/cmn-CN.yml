@@ -315,6 +315,10 @@ topbar:
   watch_later: 稍后再看
   creative_center: 创作中心
   upload: 投稿
+  bubbles: 小站
+  bubbles_pop:
+    empty: 暂无已加入的小站
+    empty_no_seed: 打开任意一个已加入的小站页面后，这里会显示我的小站
   logo_dropdown:
     anime: 番剧
     movies: 电影

@@ -316,6 +316,10 @@ topbar:
   watch_later: 稍後觀看
   creative_center: 創作中心
   upload: 上傳
+  bubbles: 小站
+  bubbles_pop:
+    empty: 尚無已加入的小站
+    empty_no_seed: 開啟任意一個已加入的小站頁面後，這裡會顯示我的小站
   logo_dropdown:
     anime: 動畫
     movies: 電影
