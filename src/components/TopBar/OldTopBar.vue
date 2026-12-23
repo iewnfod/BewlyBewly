@@ -830,7 +830,7 @@ defineExpose({
                   class="right-side-item"
                   :class="{ active: popupVisible.bubbles }"
                 >
-                  <a :title="$t('topbar.bubbles')">
+                  <a :title="$t('topbar.bubbles')" cursor-pointer>
                     <div i-mingcute:planet-line />
                   </a>
 

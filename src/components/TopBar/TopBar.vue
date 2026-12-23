@@ -776,6 +776,7 @@ defineExpose({
                   <a
                     :class="{ 'white-icon': forceWhiteIcon }"
                     :title="$t('topbar.bubbles')"
+                    cursor-pointer
                   >
                     <div i-mingcute:planet-line />
                   </a>
