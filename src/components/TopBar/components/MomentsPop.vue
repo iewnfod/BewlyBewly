@@ -276,9 +276,8 @@ defineExpose({
 
 <template>
   <div
-    ref="momentsWrap"
     style="backdrop-filter: var(--bew-filter-glass-1);" h="[calc(100vh-100px)]" max-h-500px
-    important-overflow-y-overlay
+    flex="~ col"
     bg="$bew-elevated"
     w="380px"
     rounded="$bew-radius"
@@ -287,14 +286,12 @@ defineExpose({
     border="1 $bew-border-color"
   >
     <!-- top bar -->
+    <!-- Keep the header transparent so it shows the frosted glass of the container. The container is a
+         backdrop root, so a backdrop-filter here can only blur the container's own background color. -->
     <header
-      style="backdrop-filter: var(--bew-filter-glass-1);"
+      shrink-0
       flex="~ justify-between items-center"
       p="y-4 x-6"
-      pos="sticky top-0 left-0"
-      w="full"
-      z="1"
-      bg="$bew-elevated"
     >
       <div flex="~">
         <div
@@ -320,7 +317,13 @@ defineExpose({
     </header>
 
     <!-- moments wrapper -->
-    <main rounded="$bew-radius" overflow-hidden p="x-4">
+    <main
+      ref="momentsWrap"
+      flex-1 min-h-0
+      pos="relative"
+      important-overflow-y-overlay
+      rounded="$bew-radius" overflow-hidden p="x-4"
+    >
       <!-- loading -->
       <Loading
         v-if="isLoading && moments.length === 0"
@@ -333,7 +336,6 @@ defineExpose({
       <Empty
         v-if="!isLoading && moments.length === 0"
         pos="absolute top-0 left-0"
-        bg="$bew-content"
         z="0" w="full" h="full"
         flex="~ items-center"
         rounded="$bew-radius-half"

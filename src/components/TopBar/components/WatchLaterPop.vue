@@ -61,7 +61,8 @@ function deleteWatchLaterItem(index: number, aid: number) {
 <template>
   <div
     style="backdrop-filter: var(--bew-filter-glass-1);"
-    h="[calc(100vh-100px)]" max-h-500px important-overflow-y-overlay
+    h="[calc(100vh-100px)]" max-h-500px
+    flex="~ col"
     bg="$bew-elevated"
     w="380px"
     rounded="$bew-radius"
@@ -71,15 +72,13 @@ function deleteWatchLaterItem(index: number, aid: number) {
     border="1 $bew-border-color"
   >
     <!-- top bar -->
+    <!-- Keep the header transparent so it shows the frosted glass of the container. The container is a
+         backdrop root, so a backdrop-filter here can only blur the container's own background color. -->
     <header
-      style="backdrop-filter: var(--bew-filter-glass-1);"
+      shrink-0
       flex="~"
       justify="between"
       p="y-4 x-6"
-      pos="sticky top-0 left-0"
-      w="full"
-      bg="$bew-elevated"
-      z="2"
     >
       <div flex="~">
         <div>
@@ -107,8 +106,11 @@ function deleteWatchLaterItem(index: number, aid: number) {
 
     <!-- watchLater wrapper -->
     <main
+      flex="~ col gap-2 1"
+      min-h-0
+      pos="relative"
+      important-overflow-y-overlay
       overflow-hidden rounded="$bew-radius"
-      flex="~ col gap-2"
       p="x-4"
     >
       <!-- loading -->
@@ -122,7 +124,6 @@ function deleteWatchLaterItem(index: number, aid: number) {
       <Empty
         v-if="!isLoading && watchLaterList.length === 0"
         pos="absolute top-0 left-0"
-        bg="$bew-content"
         z="0" w="full" h="full"
         flex="~ items-center"
         rounded="$bew-radius"
